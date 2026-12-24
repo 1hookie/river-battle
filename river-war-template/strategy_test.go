@@ -1,6 +1,8 @@
 package main
 
 import (
+	"river-war-client/internal/api"
+
 	"bufio"
 	"context"
 	"strings"
@@ -17,7 +19,7 @@ func TestShotValid(t *testing.T) {
 
 	strategy := HumanStrategy{}
 
-	state := StateResponse{
+	state := api.StateResponse{
 		EnemyView: "????????????????????",
 	}
 

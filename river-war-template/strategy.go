@@ -1,6 +1,8 @@
 package main
 
 import (
+	"river-war-client/internal/api"
+
 	"context"
 	"errors"
 	"fmt"
@@ -11,16 +13,16 @@ import (
 // человека через терминал; цикл (§4.4) про неё ничего не знает.
 type Strategy interface {
 	// Placement возвращает числовую расстановку вида «3:8 2:15 1:2».
-	Placement(ctx context.Context, state StateResponse) (string, error)
+	Placement(ctx context.Context, state api.StateResponse) (string, error)
 	// Shot возвращает позицию выстрела 0..fieldSize-1.
-	Shot(ctx context.Context, state StateResponse) (int, error)
+	Shot(ctx context.Context, state api.StateResponse) (int, error)
 }
 
 type HumanStrategy struct{}
 
 var ErrQuit = errors.New("quit from game")
 
-func (h *HumanStrategy) Placement(ctx context.Context, state StateResponse) (string, error) {
+func (h *HumanStrategy) Placement(ctx context.Context, state api.StateResponse) (string, error) {
 	fmt.Println("Размер поля:", state.FieldSize)
 	fmt.Println("Доступные корабли:", state.Ships)
 
@@ -58,7 +60,7 @@ func (h *HumanStrategy) Placement(ctx context.Context, state StateResponse) (str
 	}
 }
 
-func (h *HumanStrategy) Shot(ctx context.Context, state StateResponse) (int, error) {
+func (h *HumanStrategy) Shot(ctx context.Context, state api.StateResponse) (int, error) {
 	for {
 		input, err := getText("Введите позицию выстрела:")
 		if err != nil {
@@ -88,7 +90,7 @@ func (h *HumanStrategy) Shot(ctx context.Context, state StateResponse) (int, err
 			continue
 		}
 
-		if state.EnemyView[pos] != BoardUnknown {
+		if state.EnemyView[pos] != api.BoardUnknown {
 			fmt.Println("Ошибка: вы уже стреляли в эту клетку")
 			continue
 		}

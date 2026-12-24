@@ -1,8 +1,12 @@
 package main
 
-import "fmt"
+import (
+	"river-war-client/internal/api"
 
-func renderBoards(state StateResponse) {
+	"fmt"
+)
+
+func renderBoards(state api.StateResponse) {
 	size := len(state.EnemyView)
 
 	fmt.Print("           ")

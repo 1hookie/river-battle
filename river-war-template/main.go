@@ -1,6 +1,8 @@
 package main
 
 import (
+	"river-war-client/internal/api"
+
 	"context"
 	"errors"
 	"fmt"
@@ -17,7 +19,7 @@ const pollInterval = time.Second
 // fatal печатает ошибку в stderr и завершает процесс с кодом 1 (§4.3, §4.5):
 // восстановления в цикле нет, поэтому все ошибки равны.
 func fatal(stage string, err error) {
-	var apiErr *APIError
+	var apiErr *api.APIError
 	if errors.As(err, &apiErr) {
 		fmt.Fprintf(os.Stderr, "%s: сервер %d: %s\n", stage, apiErr.Code, apiErr.Message)
 		os.Exit(1)
@@ -33,7 +35,7 @@ func main() {
 	baseUrl := "http://localhost:8080"
 	cli := http.Client{Timeout: 5 * time.Second}
 
-	answer, err := postJSON[HelloRequest, HelloResponse](&cli, baseUrl+"/hello", HelloRequest{
+	answer, err := api.PostJSON[api.HelloRequest, api.HelloResponse](&cli, baseUrl+"/hello", api.HelloRequest{
 		UserToken: userToken,
 		Bot:       true,
 	})
@@ -49,7 +51,7 @@ func main() {
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
 
-	var previous StateResponse
+	var previous api.StateResponse
 
 	var strategy Strategy = &HumanStrategy{}
 
@@ -59,7 +61,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "shutdown: сигнал получен, выходим")
 			return
 		case <-ticker.C:
-			answer, err := postJSON[StateRequest, StateResponse](&cli, baseUrl+"/state", StateRequest{
+			answer, err := api.PostJSON[api.StateRequest, api.StateResponse](&cli, baseUrl+"/state", api.StateRequest{
 				UserToken: userToken,
 				GameToken: gameToken,
 			})
@@ -67,13 +69,13 @@ func main() {
 				fatal("state", err) // §4.5: упасть с сообщением лучше, чем висеть в цикле
 			}
 			switch answer.Status {
-			case StatusWait:
-				if previous.Status != StatusWait {
+			case api.StatusWait:
+				if previous.Status != api.StatusWait {
 					fmt.Println("Ожидание соперника…")
 				}
-			case StatusPlacement:
+			case api.StatusPlacement:
 				if answer.IsReady {
-					if previous.Status != StatusPlacement || !previous.IsReady {
+					if previous.Status != api.StatusPlacement || !previous.IsReady {
 						fmt.Println("Ожидаем расстановки соперника…")
 					}
 					break
@@ -86,10 +88,10 @@ func main() {
 					fatal("placement", err)
 				}
 
-				_, err = postJSON[PlacementRequest, StateResponse](
+				_, err = api.PostJSON[api.PlacementRequest, api.StateResponse](
 					&cli,
 					baseUrl+"/placement",
-					PlacementRequest{
+					api.PlacementRequest{
 						UserToken: userToken,
 						GameToken: gameToken,
 						Placement: placement,
@@ -100,14 +102,14 @@ func main() {
 					fatal("placement", err)
 				}
 
-			case StatusBattle:
-				if previous.Status != StatusBattle || previous.OwnBoard != answer.OwnBoard ||
+			case api.StatusBattle:
+				if previous.Status != api.StatusBattle || previous.OwnBoard != answer.OwnBoard ||
 					previous.EnemyView != answer.EnemyView {
 					renderBoards(answer)
 				}
 
 				if !answer.YourTurn {
-					if previous.Status != StatusBattle || previous.YourTurn {
+					if previous.Status != api.StatusBattle || previous.YourTurn {
 						fmt.Println("Ход соперника…")
 					}
 					break
@@ -122,8 +124,8 @@ func main() {
 					fatal("shot", err)
 				}
 
-				result, err := postJSON[ShootRequest, StateResponse](
-					&cli, baseUrl+"/shoot", ShootRequest{
+				result, err := api.PostJSON[api.ShootRequest, api.StateResponse](
+					&cli, baseUrl+"/shoot", api.ShootRequest{
 						UserToken: userToken,
 						GameToken: gameToken,
 						Position:  &shotPos,
@@ -134,14 +136,14 @@ func main() {
 				}
 
 				switch result.Result {
-				case ResultMiss:
+				case api.ResultMiss:
 					fmt.Println("Промах!")
-				case ResultHit:
+				case api.ResultHit:
 					fmt.Println("Попадание!")
-				case ResultSunk:
+				case api.ResultSunk:
 					fmt.Println("Корабль потоплен!")
 				}
-			case StatusFinished:
+			case api.StatusFinished:
 				renderBoards(answer)
 				fmt.Println(answer.Message)
 				fmt.Println("Победитель:", answer.WinnerToken)
